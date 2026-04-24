@@ -601,40 +601,46 @@
                 this.gameGrid.innerHTML = '';
                 this.pathLayer.innerHTML = '';
                 
-                this.grid = [];
-                for (let r = 0; r < this.rows; r++) {
-                    this.grid[r] = [];
-                    for (let c = 0; c < this.cols; c++) {
-                        this.grid[r][c] = null;
+                let attempts = 0;
+                let isSolvable = false;
+                
+                while (!isSolvable && attempts < 5) {
+                    this.grid = [];
+                    for (let r = 0; r < this.rows; r++) {
+                        this.grid[r] = [];
+                        for (let c = 0; c < this.cols; c++) {
+                            this.grid[r][c] = null;
+                        }
                     }
-                }
-                
-                const totalCells = this.rows * this.cols;
-                const pairCount = Math.floor(totalCells / 2);
-                
-                const selectedEmojis = [];
-                for (let i = 0; i < pairCount; i++) {
-                    const emoji = this.emojis[i % this.emojis.length];
-                    selectedEmojis.push(emoji, emoji);
-                }
-                
-                if (totalCells % 2 !== 0) {
-                    selectedEmojis.push(null);
-                }
-                
-                this.shuffleArray(selectedEmojis);
-                
-                let index = 0;
-                for (let r = 0; r < this.rows; r++) {
-                    for (let c = 0; c < this.cols; c++) {
-                        this.grid[r][c] = selectedEmojis[index];
-                        index++;
+                    
+                    const totalCells = this.rows * this.cols;
+                    const pairCount = Math.floor(totalCells / 2);
+                    
+                    const selectedEmojis = [];
+                    for (let i = 0; i < pairCount; i++) {
+                        const emoji = this.emojis[i % this.emojis.length];
+                        selectedEmojis.push(emoji, emoji);
                     }
+                    
+                    if (totalCells % 2 !== 0) {
+                        selectedEmojis.push(null);
+                    }
+                    
+                    this.shuffleArray(selectedEmojis);
+                    
+                    let index = 0;
+                    for (let r = 0; r < this.rows; r++) {
+                        for (let c = 0; c < this.cols; c++) {
+                            this.grid[r][c] = selectedEmojis[index];
+                            index++;
+                        }
+                    }
+                    
+                    isSolvable = this.ensureSolvable();
+                    attempts++;
                 }
                 
-                this.ensureSolvable();
-                
-                this.remaining = pairCount;
+                this.remaining = Math.floor((this.rows * this.cols) / 2);
                 this.remainingEl.textContent = this.remaining;
                 this.renderGrid();
             }
@@ -654,7 +660,7 @@
              */
             ensureSolvable() {
                 let attempts = 0;
-                while (!this.hasSolvablePair() && attempts < 20) {
+                while (!this.hasSolvablePair() && attempts < 50) {
                     const filledCells = [];
                     for (let r = 0; r < this.rows; r++) {
                         for (let c = 0; c < this.cols; c++) {
@@ -680,7 +686,7 @@
                     attempts++;
                 }
                 
-                return attempts < 20;
+                return this.hasSolvablePair();
             }
             
             /**
@@ -870,30 +876,24 @@
              */
             checkTwoCorners(p1, p2) {
                 for (let c = -1; c <= this.cols; c++) {
-                    if (c === p1.c || c === p2.c) continue;
-                    
                     const temp1 = { r: p1.r, c: c };
                     const temp2 = { r: p2.r, c: c };
                     
                     if (this.canPass(temp1) && this.canPass(temp2) &&
                         this.checkStraightLine(p1, temp1) &&
-                        this.checkOneCorner(temp1, p2)) {
-                        const corner = this.checkOneCorner(temp1, p2);
-                        return [temp1, corner];
+                        this.checkStraightLine(temp2, p2)) {
+                        return [temp1, temp2];
                     }
                 }
                 
                 for (let r = -1; r <= this.rows; r++) {
-                    if (r === p1.r || r === p2.r) continue;
-                    
                     const temp1 = { r: r, c: p1.c };
                     const temp2 = { r: r, c: p2.c };
                     
                     if (this.canPass(temp1) && this.canPass(temp2) &&
                         this.checkStraightLine(p1, temp1) &&
-                        this.checkOneCorner(temp1, p2)) {
-                        const corner = this.checkOneCorner(temp1, p2);
-                        return [temp1, corner];
+                        this.checkStraightLine(temp2, p2)) {
+                        return [temp1, temp2];
                     }
                 }
                 
