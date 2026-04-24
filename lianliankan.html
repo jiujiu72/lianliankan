@@ -1,0 +1,1297 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>连连看小游戏</title>
+    <style>
+        /* 重置默认样式 */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        /* 全局样式 */
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        /* 游戏容器 */
+        .game-container {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            padding: 30px;
+            max-width: 900px;
+            width: 100%;
+        }
+
+        /* 标题 */
+        .game-title {
+            text-align: center;
+            font-size: 2.5rem;
+            color: #667eea;
+            margin-bottom: 20px;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.1);
+        }
+
+        /* 信息栏 */
+        .info-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 15px;
+            margin-bottom: 20px;
+            padding: 15px;
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            border-radius: 10px;
+        }
+
+        .info-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-width: 80px;
+        }
+
+        .info-label {
+            font-size: 0.85rem;
+            color: #666;
+            margin-bottom: 5px;
+        }
+
+        .info-value {
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: #333;
+        }
+
+        .info-value#score { color: #e74c3c; }
+        .info-value#timer { color: #3498db; }
+        .info-value#remaining { color: #27ae60; }
+        .info-value#hints { color: #f39c12; }
+        .info-value#shuffles { color: #9b59b6; }
+
+        /* 控制面板 */
+        .control-panel {
+            display: flex;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 25px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.15);
+        }
+
+        .btn:active {
+            transform: translateY(0);
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .btn-success {
+            background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+            color: white;
+        }
+
+        .btn-warning {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: white;
+        }
+
+        .btn-info {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            color: white;
+        }
+
+        .btn-danger {
+            background: linear-gradient(135deg, #fa709a 0%, #fee140 100%);
+            color: white;
+        }
+
+        /* 难度选择 */
+        .difficulty-panel {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        .difficulty-option {
+            padding: 10px 20px;
+            border: 2px solid #ddd;
+            border-radius: 20px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            background: white;
+            font-weight: 600;
+            color: #666;
+        }
+
+        .difficulty-option:hover {
+            border-color: #667eea;
+            color: #667eea;
+        }
+
+        .difficulty-option.active {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-color: transparent;
+        }
+
+        /* 游戏网格容器 */
+        .game-wrapper {
+            position: relative;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        /* 游戏网格 */
+        .game-grid {
+            display: grid;
+            gap: 5px;
+            padding: 10px;
+            background: linear-gradient(135deg, #e0eafc 0%, #cfdef3 100%);
+            border-radius: 15px;
+            position: relative;
+        }
+
+        /* 路径显示层 */
+        .path-layer {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            width: calc(100% - 20px);
+            height: calc(100% - 20px);
+            pointer-events: none;
+        }
+
+        .path-line {
+            position: absolute;
+            background: #e74c3c;
+            opacity: 0;
+            animation: pathAppear 0.5s ease forwards;
+            z-index: 10;
+        }
+
+        @keyframes pathAppear {
+            0% { opacity: 0; }
+            100% { opacity: 0.8; }
+        }
+
+        .path-dot {
+            position: absolute;
+            width: 10px;
+            height: 10px;
+            background: #e74c3c;
+            border-radius: 50%;
+            opacity: 0;
+            animation: pathAppear 0.5s ease forwards;
+            z-index: 10;
+            transform: translate(-5px, -5px);
+        }
+
+        /* 游戏格子 */
+        .grid-cell {
+            background: white;
+            border-radius: 10px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 1.8rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+            user-select: none;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .grid-cell:hover {
+            transform: scale(1.05);
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+        }
+
+        .grid-cell.selected {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            transform: scale(1.1);
+            box-shadow: 0 0 20px rgba(102, 126, 234, 0.6);
+        }
+
+        .grid-cell.hint {
+            animation: hintPulse 1s infinite;
+            background: linear-gradient(135deg, #ffecd2 0%, #fcb69f 100%);
+        }
+
+        @keyframes hintPulse {
+            0%, 100% { transform: scale(1); box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1); }
+            50% { transform: scale(1.08); box-shadow: 0 0 20px rgba(252, 182, 159, 0.6); }
+        }
+
+        .grid-cell.removing {
+            animation: removeCell 0.5s ease forwards;
+        }
+
+        @keyframes removeCell {
+            0% { transform: scale(1); opacity: 1; }
+            50% { transform: scale(1.3); opacity: 0.8; }
+            100% { transform: scale(0); opacity: 0; }
+        }
+
+        .grid-cell.empty {
+            background: transparent;
+            cursor: default;
+            box-shadow: none;
+            pointer-events: none;
+        }
+
+        /* 游戏结束弹窗 */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.7);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+
+        .modal-overlay.show {
+            display: flex;
+        }
+
+        .modal {
+            background: white;
+            padding: 40px;
+            border-radius: 20px;
+            text-align: center;
+            max-width: 400px;
+            width: 90%;
+            animation: modalSlideIn 0.3s ease;
+        }
+
+        @keyframes modalSlideIn {
+            from { transform: translateY(-50px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+
+        .modal-title {
+            font-size: 2rem;
+            margin-bottom: 15px;
+        }
+
+        .modal-title.win { color: #27ae60; }
+        .modal-title.lose { color: #e74c3c; }
+
+        .modal-content {
+            font-size: 1.1rem;
+            color: #666;
+            margin-bottom: 25px;
+            line-height: 1.6;
+        }
+
+        .modal-content .highlight {
+            font-weight: bold;
+            color: #333;
+        }
+
+        /* 响应式设计 */
+        @media (max-width: 768px) {
+            .game-container {
+                padding: 20px;
+            }
+
+            .game-title {
+                font-size: 2rem;
+            }
+
+            .info-bar {
+                flex-direction: column;
+                gap: 10px;
+            }
+
+            .info-item {
+                flex-direction: row;
+                justify-content: space-between;
+                width: 100%;
+            }
+
+            .info-label {
+                margin-bottom: 0;
+            }
+
+            .grid-cell {
+                font-size: 1.4rem;
+            }
+        }
+
+        @media (max-width: 480px) {
+            body {
+                padding: 10px;
+            }
+
+            .game-container {
+                padding: 15px;
+                border-radius: 15px;
+            }
+
+            .game-title {
+                font-size: 1.6rem;
+            }
+
+            .control-panel {
+                gap: 8px;
+            }
+
+            .btn {
+                padding: 10px 18px;
+                font-size: 0.9rem;
+            }
+
+            .grid-cell {
+                font-size: 1.2rem;
+            }
+
+            .modal {
+                padding: 25px;
+            }
+
+            .modal-title {
+                font-size: 1.6rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <h1 class="game-title">连连看</h1>
+        
+        <!-- 难度选择 -->
+        <div class="difficulty-panel">
+            <div class="difficulty-option active" data-difficulty="easy">简单</div>
+            <div class="difficulty-option" data-difficulty="medium">中等</div>
+            <div class="difficulty-option" data-difficulty="difficult">困难</div>
+        </div>
+
+        <!-- 信息栏 -->
+        <div class="info-bar">
+            <div class="info-item">
+                <span class="info-label">分数</span>
+                <span class="info-value" id="score">0</span>
+            </div>
+            <div class="info-item">
+                <span class="info-label">时间</span>
+                <span class="info-value" id="timer">0:00</span>
+            </div>
+            <div class="info-item">
+                <span class="info-label">剩余</span>
+                <span class="info-value" id="remaining">0</span>
+            </div>
+            <div class="info-item">
+                <span class="info-label">提示</span>
+                <span class="info-value" id="hints">3</span>
+            </div>
+            <div class="info-item">
+                <span class="info-label">重排</span>
+                <span class="info-value" id="shuffles">3</span>
+            </div>
+        </div>
+
+        <!-- 控制面板 -->
+        <div class="control-panel">
+            <button class="btn btn-primary" id="startBtn">开始游戏</button>
+            <button class="btn btn-success" id="hintBtn">提示</button>
+            <button class="btn btn-warning" id="shuffleBtn">重排</button>
+            <button class="btn btn-info" id="pauseBtn">暂停</button>
+        </div>
+
+        <!-- 游戏区域 -->
+        <div class="game-wrapper">
+            <div class="game-grid" id="gameGrid"></div>
+            <div class="path-layer" id="pathLayer"></div>
+        </div>
+    </div>
+
+    <!-- 游戏结束弹窗 -->
+    <div class="modal-overlay" id="modalOverlay">
+        <div class="modal">
+            <h2 class="modal-title" id="modalTitle">游戏结束</h2>
+            <div class="modal-content" id="modalContent"></div>
+            <button class="btn btn-primary" id="modalBtn">再来一局</button>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * 连连看游戏主类
+         * 实现所有游戏逻辑和交互
+         */
+        class LianLianKan {
+            /**
+             * 构造函数，初始化游戏
+             */
+            constructor() {
+                this.difficulty = 'easy';
+                this.rows = 0;
+                this.cols = 0;
+                this.grid = [];
+                this.selectedCell = null;
+                this.score = 0;
+                this.time = 0;
+                this.remaining = 0;
+                this.hintsCount = 3;
+                this.shufflesCount = 3;
+                this.isPlaying = false;
+                this.isPaused = false;
+                this.timerInterval = null;
+                this.hintCells = [];
+                
+                this.emojis = ['🍎', '🍊', '🍋', '🍇', '🍓', '🍒', '🍑', '🥝',
+                              '🌸', '🌺', '🌻', '🌹', '🌷', '💐', '🍀', '🌵',
+                              '⭐', '🌙', '☀️', '⚡', '💎', '🔮', '🎀', '🎁',
+                              '🐶', '🐱', '🐼', '🐨', '🦊', '🐸', '🐵', '🦋'];
+                
+                this.initElements();
+                this.bindEvents();
+                this.setupDifficulty();
+            }
+            
+            /**
+             * 初始化DOM元素引用
+             */
+            initElements() {
+                this.gameGrid = document.getElementById('gameGrid');
+                this.pathLayer = document.getElementById('pathLayer');
+                this.scoreEl = document.getElementById('score');
+                this.timerEl = document.getElementById('timer');
+                this.remainingEl = document.getElementById('remaining');
+                this.hintsEl = document.getElementById('hints');
+                this.shufflesEl = document.getElementById('shuffles');
+                this.startBtn = document.getElementById('startBtn');
+                this.hintBtn = document.getElementById('hintBtn');
+                this.shuffleBtn = document.getElementById('shuffleBtn');
+                this.pauseBtn = document.getElementById('pauseBtn');
+                this.modalOverlay = document.getElementById('modalOverlay');
+                this.modalTitle = document.getElementById('modalTitle');
+                this.modalContent = document.getElementById('modalContent');
+                this.modalBtn = document.getElementById('modalBtn');
+                this.difficultyOptions = document.querySelectorAll('.difficulty-option');
+            }
+            
+            /**
+             * 绑定事件监听器
+             */
+            bindEvents() {
+                this.startBtn.addEventListener('click', () => this.startGame());
+                this.hintBtn.addEventListener('click', () => this.showHint());
+                this.shuffleBtn.addEventListener('click', () => this.shuffleBoard());
+                this.pauseBtn.addEventListener('click', () => this.togglePause());
+                this.modalBtn.addEventListener('click', () => this.closeModal());
+                
+                this.difficultyOptions.forEach(option => {
+                    option.addEventListener('click', () => {
+                        if (!this.isPlaying) {
+                            this.difficulty = option.dataset.difficulty;
+                            this.updateDifficultyUI();
+                            this.setupDifficulty();
+                        }
+                    });
+                });
+            }
+            
+            /**
+             * 设置难度对应的行数和列数
+             */
+            setupDifficulty() {
+                switch(this.difficulty) {
+                    case 'easy':
+                        this.rows = 6;
+                        this.cols = 8;
+                        break;
+                    case 'medium':
+                        this.rows = 8;
+                        this.cols = 10;
+                        break;
+                    case 'difficult':
+                        this.rows = 10;
+                        this.cols = 12;
+                        break;
+                }
+            }
+            
+            /**
+             * 更新难度选择UI
+             */
+            updateDifficultyUI() {
+                this.difficultyOptions.forEach(option => {
+                    if (option.dataset.difficulty === this.difficulty) {
+                        option.classList.add('active');
+                    } else {
+                        option.classList.remove('active');
+                    }
+                });
+            }
+            
+            /**
+             * 开始新游戏
+             */
+            startGame() {
+                if (this.timerInterval) {
+                    clearInterval(this.timerInterval);
+                }
+                
+                this.isPlaying = true;
+                this.isPaused = false;
+                this.selectedCell = null;
+                this.score = 0;
+                this.time = 0;
+                this.hintsCount = 3;
+                this.shufflesCount = 3;
+                this.hintCells = [];
+                
+                this.updateUI();
+                this.setupDifficulty();
+                this.generateBoard();
+                this.startTimer();
+                
+                this.startBtn.textContent = '重新开始';
+                this.pauseBtn.textContent = '暂停';
+            }
+            
+            /**
+             * 生成游戏地图，确保可解性
+             */
+            generateBoard() {
+                this.gameGrid.innerHTML = '';
+                this.pathLayer.innerHTML = '';
+                
+                this.grid = [];
+                for (let r = 0; r < this.rows; r++) {
+                    this.grid[r] = [];
+                    for (let c = 0; c < this.cols; c++) {
+                        this.grid[r][c] = null;
+                    }
+                }
+                
+                const totalCells = this.rows * this.cols;
+                const pairCount = Math.floor(totalCells / 2);
+                
+                const selectedEmojis = [];
+                for (let i = 0; i < pairCount; i++) {
+                    const emoji = this.emojis[i % this.emojis.length];
+                    selectedEmojis.push(emoji, emoji);
+                }
+                
+                if (totalCells % 2 !== 0) {
+                    selectedEmojis.push(null);
+                }
+                
+                this.shuffleArray(selectedEmojis);
+                
+                let index = 0;
+                for (let r = 0; r < this.rows; r++) {
+                    for (let c = 0; c < this.cols; c++) {
+                        this.grid[r][c] = selectedEmojis[index];
+                        index++;
+                    }
+                }
+                
+                if (!this.ensureSolvable()) {
+                    this.generateBoard();
+                    return;
+                }
+                
+                this.remaining = pairCount;
+                this.remainingEl.textContent = this.remaining;
+                this.renderGrid();
+            }
+            
+            /**
+             * 打乱数组（Fisher-Yates算法）
+             */
+            shuffleArray(array) {
+                for (let i = array.length - 1; i > 0; i--) {
+                    const j = Math.floor(Math.random() * (i + 1));
+                    [array[i], array[j]] = [array[j], array[i]];
+                }
+            }
+            
+            /**
+             * 确保地图可解，如果无解则调整
+             */
+            ensureSolvable() {
+                let attempts = 0;
+                while (!this.hasSolvablePair() && attempts < 50) {
+                    const filledCells = [];
+                    for (let r = 0; r < this.rows; r++) {
+                        for (let c = 0; c < this.cols; c++) {
+                            if (this.grid[r][c] !== null) {
+                                filledCells.push({ r, c, value: this.grid[r][c] });
+                            }
+                        }
+                    }
+                    
+                    if (filledCells.length < 2) return true;
+                    
+                    const i = Math.floor(Math.random() * filledCells.length);
+                    let j = Math.floor(Math.random() * filledCells.length);
+                    while (j === i) {
+                        j = Math.floor(Math.random() * filledCells.length);
+                    }
+                    
+                    [this.grid[filledCells[i].r][filledCells[i].c], 
+                     this.grid[filledCells[j].r][filledCells[j].c]] = 
+                    [this.grid[filledCells[j].r][filledCells[j].c], 
+                     this.grid[filledCells[i].r][filledCells[i].c]];
+                    
+                    attempts++;
+                }
+                
+                return attempts < 50;
+            }
+            
+            /**
+             * 检查是否有可消除的一对
+             */
+            hasSolvablePair() {
+                const pairs = new Map();
+                
+                for (let r = 0; r < this.rows; r++) {
+                    for (let c = 0; c < this.cols; c++) {
+                        const value = this.grid[r][c];
+                        if (value === null) continue;
+                        
+                        if (!pairs.has(value)) {
+                            pairs.set(value, []);
+                        }
+                        pairs.get(value).push({ r, c });
+                    }
+                }
+                
+                for (const [value, cells] of pairs) {
+                    if (cells.length < 2) continue;
+                    
+                    for (let i = 0; i < cells.length; i++) {
+                        for (let j = i + 1; j < cells.length; j++) {
+                            const path = this.findPath(cells[i], cells[j]);
+                            if (path) {
+                                return true;
+                            }
+                        }
+                    }
+                }
+                
+                return false;
+            }
+            
+            /**
+             * 渲染游戏网格
+             */
+            renderGrid() {
+                this.gameGrid.style.gridTemplateColumns = `repeat(${this.cols}, 1fr)`;
+                this.gameGrid.innerHTML = '';
+                
+                const maxWidth = Math.min(window.innerWidth - 60, 800);
+                const cellSize = Math.min(maxWidth / this.cols, 50);
+                
+                for (let r = 0; r < this.rows; r++) {
+                    for (let c = 0; c < this.cols; c++) {
+                        const cell = document.createElement('div');
+                        cell.className = 'grid-cell';
+                        cell.dataset.row = r;
+                        cell.dataset.col = c;
+                        cell.style.width = `${cellSize}px`;
+                        cell.style.height = `${cellSize}px`;
+                        
+                        if (this.grid[r][c] === null) {
+                            cell.classList.add('empty');
+                        } else {
+                            cell.textContent = this.grid[r][c];
+                            cell.addEventListener('click', () => this.handleCellClick(r, c));
+                        }
+                        
+                        this.gameGrid.appendChild(cell);
+                    }
+                }
+            }
+            
+            /**
+             * 处理格子点击事件
+             */
+            handleCellClick(row, col) {
+                if (!this.isPlaying || this.isPaused) return;
+                if (this.grid[row][col] === null) return;
+                
+                this.clearHints();
+                
+                const cellElement = this.getCellElement(row, col);
+                
+                if (this.selectedCell === null) {
+                    this.selectedCell = { r: row, c: col };
+                    cellElement.classList.add('selected');
+                } else if (this.selectedCell.r === row && this.selectedCell.c === col) {
+                    cellElement.classList.remove('selected');
+                    this.selectedCell = null;
+                } else {
+                    const firstCell = this.selectedCell;
+                    const secondCell = { r: row, c: col };
+                    
+                    if (this.grid[firstCell.r][firstCell.c] === this.grid[secondCell.r][secondCell.c]) {
+                        const path = this.findPath(firstCell, secondCell);
+                        
+                        if (path) {
+                            this.removeCells(firstCell, secondCell, path);
+                        } else {
+                            this.shakeCell(cellElement);
+                        }
+                    } else {
+                        this.shakeCell(cellElement);
+                    }
+                    
+                    this.getCellElement(firstCell.r, firstCell.c).classList.remove('selected');
+                    this.selectedCell = null;
+                }
+            }
+            
+            /**
+             * 获取指定行列的DOM元素
+             */
+            getCellElement(row, col) {
+                return this.gameGrid.querySelector(`[data-row="${row}"][data-col="${col}"]`);
+            }
+            
+            /**
+             * 查找两个格子之间的连接路径
+             * 返回路径点数组，如果无法连接返回null
+             */
+            findPath(p1, p2) {
+                if (this.checkStraightLine(p1, p2)) {
+                    return [p1, p2];
+                }
+                
+                const corner1 = this.checkOneCorner(p1, p2);
+                if (corner1) {
+                    return [p1, corner1, p2];
+                }
+                
+                const result = this.checkTwoCorners(p1, p2);
+                if (result) {
+                    return [p1, result[0], result[1], p2];
+                }
+                
+                return null;
+            }
+            
+            /**
+             * 检查直线连接（0转弯）
+             */
+            checkStraightLine(p1, p2) {
+                if (p1.r === p2.r) {
+                    const minCol = Math.min(p1.c, p2.c);
+                    const maxCol = Math.max(p1.c, p2.c);
+                    for (let c = minCol + 1; c < maxCol; c++) {
+                        if (this.grid[p1.r][c] !== null) {
+                            return false;
+                        }
+                    }
+                    return true;
+                }
+                
+                if (p1.c === p2.c) {
+                    const minRow = Math.min(p1.r, p2.r);
+                    const maxRow = Math.max(p1.r, p2.r);
+                    for (let r = minRow + 1; r < maxRow; r++) {
+                        if (this.grid[r][p1.c] !== null) {
+                            return false;
+                        }
+                    }
+                    return true;
+                }
+                
+                return false;
+            }
+            
+            /**
+             * 检查一个转弯连接（1转弯）
+             */
+            checkOneCorner(p1, p2) {
+                const corner1 = { r: p1.r, c: p2.c };
+                if (this.canPass(corner1) && 
+                    this.checkStraightLine(p1, corner1) && 
+                    this.checkStraightLine(corner1, p2)) {
+                    return corner1;
+                }
+                
+                const corner2 = { r: p2.r, c: p1.c };
+                if (this.canPass(corner2) && 
+                    this.checkStraightLine(p1, corner2) && 
+                    this.checkStraightLine(corner2, p2)) {
+                    return corner2;
+                }
+                
+                return null;
+            }
+            
+            /**
+             * 检查两个转弯连接（2转弯）
+             */
+            checkTwoCorners(p1, p2) {
+                for (let c = -1; c <= this.cols; c++) {
+                    if (c === p1.c || c === p2.c) continue;
+                    
+                    const temp1 = { r: p1.r, c: c };
+                    const temp2 = { r: p2.r, c: c };
+                    
+                    if (this.canPass(temp1) && this.canPass(temp2) &&
+                        this.checkStraightLine(p1, temp1) &&
+                        this.checkOneCorner(temp1, p2)) {
+                        const corner = this.checkOneCorner(temp1, p2);
+                        return [temp1, corner];
+                    }
+                }
+                
+                for (let r = -1; r <= this.rows; r++) {
+                    if (r === p1.r || r === p2.r) continue;
+                    
+                    const temp1 = { r: r, c: p1.c };
+                    const temp2 = { r: r, c: p2.c };
+                    
+                    if (this.canPass(temp1) && this.canPass(temp2) &&
+                        this.checkStraightLine(p1, temp1) &&
+                        this.checkOneCorner(temp1, p2)) {
+                        const corner = this.checkOneCorner(temp1, p2);
+                        return [temp1, corner];
+                    }
+                }
+                
+                return null;
+            }
+            
+            /**
+             * 检查指定位置是否可通过
+             */
+            canPass(pos) {
+                if (pos.r < 0 || pos.r >= this.rows || pos.c < 0 || pos.c >= this.cols) {
+                    return true;
+                }
+                return this.grid[pos.r][pos.c] === null;
+            }
+            
+            /**
+             * 消除两个格子并显示路径
+             */
+            removeCells(p1, p2, path) {
+                this.showPath(path);
+                
+                const cell1 = this.getCellElement(p1.r, p1.c);
+                const cell2 = this.getCellElement(p2.r, p2.c);
+                
+                setTimeout(() => {
+                    cell1.classList.add('removing');
+                    cell2.classList.add('removing');
+                }, 500);
+                
+                setTimeout(() => {
+                    this.grid[p1.r][p1.c] = null;
+                    this.grid[p2.r][p2.c] = null;
+                    
+                    cell1.classList.remove('removing');
+                    cell1.classList.add('empty');
+                    cell1.textContent = '';
+                    
+                    cell2.classList.remove('removing');
+                    cell2.classList.add('empty');
+                    cell2.textContent = '';
+                    
+                    this.clearPath();
+                    
+                    this.score += 100 + Math.floor(this.time / 10);
+                    this.remaining--;
+                    this.updateUI();
+                    
+                    if (this.remaining === 0) {
+                        this.gameWin();
+                    } else {
+                        if (!this.hasSolvablePair()) {
+                            this.autoShuffle();
+                        }
+                    }
+                }, 1000);
+            }
+            
+            /**
+             * 显示连接路径
+             */
+            showPath(path) {
+                this.pathLayer.innerHTML = '';
+                
+                const cellSize = this.getCellElement(0, 0).offsetWidth + 5;
+                const halfCell = cellSize / 2;
+                
+                for (let i = 0; i < path.length - 1; i++) {
+                    const p1 = path[i];
+                    const p2 = path[i + 1];
+                    
+                    const x1 = p1.c * cellSize + halfCell;
+                    const y1 = p1.r * cellSize + halfCell;
+                    const x2 = p2.c * cellSize + halfCell;
+                    const y2 = p2.r * cellSize + halfCell;
+                    
+                    const dot1 = document.createElement('div');
+                    dot1.className = 'path-dot';
+                    dot1.style.left = `${x1}px`;
+                    dot1.style.top = `${y1}px`;
+                    this.pathLayer.appendChild(dot1);
+                    
+                    const line = document.createElement('div');
+                    line.className = 'path-line';
+                    
+                    if (p1.r === p2.r) {
+                        const minX = Math.min(x1, x2);
+                        const width = Math.abs(x2 - x1);
+                        line.style.left = `${minX}px`;
+                        line.style.top = `${y1 - 3}px`;
+                        line.style.width = `${width}px`;
+                        line.style.height = '6px';
+                    } else {
+                        const minY = Math.min(y1, y2);
+                        const height = Math.abs(y2 - y1);
+                        line.style.left = `${x1 - 3}px`;
+                        line.style.top = `${minY}px`;
+                        line.style.width = '6px';
+                        line.style.height = `${height}px`;
+                    }
+                    
+                    this.pathLayer.appendChild(line);
+                }
+                
+                const lastP = path[path.length - 1];
+                const lastDot = document.createElement('div');
+                lastDot.className = 'path-dot';
+                lastDot.style.left = `${lastP.c * cellSize + halfCell}px`;
+                lastDot.style.top = `${lastP.r * cellSize + halfCell}px`;
+                this.pathLayer.appendChild(lastDot);
+            }
+            
+            /**
+             * 清除路径显示
+             */
+            clearPath() {
+                setTimeout(() => {
+                    this.pathLayer.innerHTML = '';
+                }, 500);
+            }
+            
+            /**
+             * 格子震动效果（选中不匹配时）
+             */
+            shakeCell(cellElement) {
+                cellElement.style.animation = 'none';
+                cellElement.offsetHeight;
+                cellElement.style.animation = 'shake 0.3s ease';
+                
+                if (!document.getElementById('shakeStyle')) {
+                    const style = document.createElement('style');
+                    style.id = 'shakeStyle';
+                    style.textContent = `
+                        @keyframes shake {
+                            0%, 100% { transform: translateX(0); }
+                            20% { transform: translateX(-5px); }
+                            40% { transform: translateX(5px); }
+                            60% { transform: translateX(-5px); }
+                            80% { transform: translateX(5px); }
+                        }
+                    `;
+                    document.head.appendChild(style);
+                }
+            }
+            
+            /**
+             * 显示提示
+             */
+            showHint() {
+                if (!this.isPlaying || this.isPaused) return;
+                if (this.hintsCount <= 0) return;
+                
+                this.clearHints();
+                
+                const solvablePair = this.findSolvablePair();
+                if (solvablePair) {
+                    this.hintsCount--;
+                    this.hintCells = solvablePair;
+                    
+                    const cell1 = this.getCellElement(solvablePair[0].r, solvablePair[0].c);
+                    const cell2 = this.getCellElement(solvablePair[1].r, solvablePair[1].c);
+                    
+                    cell1.classList.add('hint');
+                    cell2.classList.add('hint');
+                    
+                    this.updateUI();
+                }
+            }
+            
+            /**
+             * 清除提示
+             */
+            clearHints() {
+                if (this.hintCells.length > 0) {
+                    const cell1 = this.getCellElement(this.hintCells[0].r, this.hintCells[0].c);
+                    const cell2 = this.getCellElement(this.hintCells[1].r, this.hintCells[1].c);
+                    
+                    if (cell1) cell1.classList.remove('hint');
+                    if (cell2) cell2.classList.remove('hint');
+                    
+                    this.hintCells = [];
+                }
+            }
+            
+            /**
+             * 查找可消除的一对
+             */
+            findSolvablePair() {
+                const pairs = new Map();
+                
+                for (let r = 0; r < this.rows; r++) {
+                    for (let c = 0; c < this.cols; c++) {
+                        const value = this.grid[r][c];
+                        if (value === null) continue;
+                        
+                        if (!pairs.has(value)) {
+                            pairs.set(value, []);
+                        }
+                        pairs.get(value).push({ r, c });
+                    }
+                }
+                
+                for (const [value, cells] of pairs) {
+                    if (cells.length < 2) continue;
+                    
+                    for (let i = 0; i < cells.length; i++) {
+                        for (let j = i + 1; j < cells.length; j++) {
+                            const path = this.findPath(cells[i], cells[j]);
+                            if (path) {
+                                return [cells[i], cells[j]];
+                            }
+                        }
+                    }
+                }
+                
+                return null;
+            }
+            
+            /**
+             * 重排棋盘
+             */
+            shuffleBoard() {
+                if (!this.isPlaying || this.isPaused) return;
+                if (this.shufflesCount <= 0) return;
+                
+                this.shufflesCount--;
+                this.updateUI();
+                
+                this.performShuffle();
+            }
+            
+            /**
+             * 自动重排
+             */
+            autoShuffle() {
+                this.performShuffle();
+            }
+            
+            /**
+             * 执行重排
+             */
+            performShuffle() {
+                this.clearHints();
+                
+                const filledCells = [];
+                const values = [];
+                
+                for (let r = 0; r < this.rows; r++) {
+                    for (let c = 0; c < this.cols; c++) {
+                        if (this.grid[r][c] !== null) {
+                            filledCells.push({ r, c });
+                            values.push(this.grid[r][c]);
+                        }
+                    }
+                }
+                
+                this.shuffleArray(values);
+                
+                for (let i = 0; i < filledCells.length; i++) {
+                    const cell = filledCells[i];
+                    this.grid[cell.r][cell.c] = values[i];
+                }
+                
+                if (!this.ensureSolvable()) {
+                    this.performShuffle();
+                    return;
+                }
+                
+                this.renderGrid();
+            }
+            
+            /**
+             * 切换暂停状态
+             */
+            togglePause() {
+                if (!this.isPlaying) return;
+                
+                this.isPaused = !this.isPaused;
+                
+                if (this.isPaused) {
+                    clearInterval(this.timerInterval);
+                    this.pauseBtn.textContent = '继续';
+                    this.gameGrid.style.opacity = '0.5';
+                } else {
+                    this.startTimer();
+                    this.pauseBtn.textContent = '暂停';
+                    this.gameGrid.style.opacity = '1';
+                }
+            }
+            
+            /**
+             * 启动计时器
+             */
+            startTimer() {
+                this.timerInterval = setInterval(() => {
+                    this.time++;
+                    this.updateTimerDisplay();
+                    
+                    if (this.time >= 600) {
+                        this.gameLose();
+                    }
+                }, 1000);
+            }
+            
+            /**
+             * 更新计时器显示
+             */
+            updateTimerDisplay() {
+                const minutes = Math.floor(this.time / 60);
+                const seconds = this.time % 60;
+                this.timerEl.textContent = `${minutes}:${seconds.toString().padStart(2, '0')}`;
+            }
+            
+            /**
+             * 更新所有UI显示
+             */
+            updateUI() {
+                this.scoreEl.textContent = this.score;
+                this.remainingEl.textContent = this.remaining;
+                this.hintsEl.textContent = this.hintsCount;
+                this.shufflesEl.textContent = this.shufflesCount;
+                
+                this.hintBtn.disabled = this.hintsCount <= 0;
+                this.shuffleBtn.disabled = this.shufflesCount <= 0;
+            }
+            
+            /**
+             * 游戏胜利
+             */
+            gameWin() {
+                this.isPlaying = false;
+                clearInterval(this.timerInterval);
+                
+                this.modalTitle.textContent = '🎉 恭喜胜利！';
+                this.modalTitle.className = 'modal-title win';
+                this.modalContent.innerHTML = `
+                    太棒了！你完成了游戏！<br><br>
+                    最终得分：<span class="highlight">${this.score}</span><br>
+                    用时：<span class="highlight">${this.formatTime(this.time)}</span>
+                `;
+                this.modalBtn.textContent = '再来一局';
+                
+                this.showModal();
+            }
+            
+            /**
+             * 游戏失败
+             */
+            gameLose() {
+                this.isPlaying = false;
+                clearInterval(this.timerInterval);
+                
+                this.modalTitle.textContent = '😔 时间到！';
+                this.modalTitle.className = 'modal-title lose';
+                this.modalContent.innerHTML = `
+                    很遗憾，时间用完了。<br><br>
+                    当前得分：<span class="highlight">${this.score}</span><br>
+                    剩余对数：<span class="highlight">${this.remaining}</span>
+                `;
+                this.modalBtn.textContent = '重新开始';
+                
+                this.showModal();
+            }
+            
+            /**
+             * 格式化时间
+             */
+            formatTime(seconds) {
+                const mins = Math.floor(seconds / 60);
+                const secs = seconds % 60;
+                return `${mins}分${secs}秒`;
+            }
+            
+            /**
+             * 显示弹窗
+             */
+            showModal() {
+                this.modalOverlay.classList.add('show');
+            }
+            
+            /**
+             * 关闭弹窗
+             */
+            closeModal() {
+                this.modalOverlay.classList.remove('show');
+                this.startGame();
+            }
+        }
+        
+        /**
+         * 页面加载完成后初始化游戏
+         */
+        document.addEventListener('DOMContentLoaded', () => {
+            new LianLianKan();
+        });
+    </script>
+</body>
+</html>
